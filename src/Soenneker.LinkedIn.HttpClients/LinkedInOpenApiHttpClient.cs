@@ -14,6 +14,8 @@ namespace Soenneker.LinkedIn.HttpClients;
 ///<inheritdoc cref="ILinkedInOpenApiHttpClient"/>
 public sealed class LinkedInOpenApiHttpClient : ILinkedInOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(LinkedInOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -27,7 +29,7 @@ public sealed class LinkedInOpenApiHttpClient : ILinkedInOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(LinkedInOpenApiHttpClient), (config: _config, baseUrl: _config["LinkedIn:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["LinkedIn:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetStringStrict("LinkedIn:AccessToken");
             string authHeaderName = state.config["LinkedIn:AuthHeaderName"] ?? "Authorization";
@@ -47,11 +49,11 @@ public sealed class LinkedInOpenApiHttpClient : ILinkedInOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(LinkedInOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(LinkedInOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }
